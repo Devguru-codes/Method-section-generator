@@ -263,7 +263,17 @@ class ASLProcessor(BaseProcessor):
         
         for key in time_fields:
             if key in session:
-                session[key] = UnitConverterUtils.convert_to_milliseconds(session[key])
+                val = session[key]
+                # Heuristic: if value > 10, it is very likely already in milliseconds
+                # (typical ASL time values in seconds: EchoTime ~0.01-0.03, PLD ~1-3, RepetitionTime ~3-6)
+                is_already_ms = False
+                if isinstance(val, (int, float)) and val > 10:
+                    is_already_ms = True
+                elif isinstance(val, list) and all(isinstance(v, (int, float)) for v in val) and any(v > 10 for v in val):
+                    is_already_ms = True
+
+                if not is_already_ms:
+                    session[key] = UnitConverterUtils.convert_to_milliseconds(session[key])
 
     def _validate_m0_and_tsv_data(self, grouped_files: List[Dict[str, Any]], context: ProcessingContext, file_format: str) -> None:
         """
